@@ -1098,3 +1098,7 @@ section[id], div[id].section, [id="top"] { scroll-margin-top: calc(var(--header-
 
 /* keep the last footer rows clear of the fixed WhatsApp / call buttons */
 .site-footer .footer-inner { padding-bottom: 122px; }
+
+/* step the fixed buttons aside while the footer is on screen */
+.floaters { transition: opacity .3s ease, transform .3s ease; }
+body.at-footer .floaters { opacity: 0; transform: translateY(14px); pointer-events: none; }

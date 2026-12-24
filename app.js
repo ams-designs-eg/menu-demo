@@ -374,6 +374,15 @@
     window.setTimeout(function () { cards.forEach(function (c) { c.classList.add("is-in"); }); }, 3000);
   }
 
+  function initFooterFade() {
+    var f = $(".site-footer");
+    if (!f || !("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { document.body.classList.toggle("at-footer", e.isIntersecting); });
+    }, { threshold: 0.15 });
+    io.observe(f);
+  }
+
   function initHeader() {
     var header = $(".site-header");
     if (!header) return;
@@ -385,6 +394,7 @@
   /* ------------------------------------------------------------ boot */
   function init() {
     initCascade();
+    initFooterFade();
     els.count = $("#cartCount");
     els.cart = $("#cart");
     els.cartBtn = $("#cartBtn");
