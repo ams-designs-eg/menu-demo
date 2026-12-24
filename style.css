@@ -1030,3 +1030,11 @@ input { font: inherit; }
 @media (min-width: 900px) {
   .dish-art-wrap { aspect-ratio: 4 / 3; }
 }
+
+/* --- final polish: 5 offers fit one row, photos graded, no black holes --- */
+.offer-grid { grid-template-columns: repeat(auto-fit, minmax(198px, 1fr)); }
+@media (min-width: 900px) { .offer-grid { grid-template-columns: repeat(5, 1fr); gap: 12px; } }
+.dish-photo { filter: saturate(1.06) contrast(1.04) brightness(.99); }
+.dish-art-wrap, .fcard-art, .ocard-art { background: linear-gradient(160deg, #2B241B, #191510); }
+.ocard h3 { letter-spacing: -.005em; }
+.tab.is-active { background: linear-gradient(180deg, #241F17, #17140F); }
