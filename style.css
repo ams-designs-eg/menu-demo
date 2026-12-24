@@ -873,3 +873,8 @@ input { font: inherit; }
   padding: 14px 0 8px;
 }
 .dv-stage { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 26px 50px -34px rgba(23,20,15,.85); }
+
+@media (min-width: 900px) {
+  .dv-stage { aspect-ratio: 4 / 3; width: 100%; max-height: 52vh; }
+  .dv-panel { max-width: 620px; }
+}
