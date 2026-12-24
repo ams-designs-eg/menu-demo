@@ -54,7 +54,14 @@
   function render() {
     var n = count(), sum = total();
 
+    var prevN = render._n || 0;
     els.count.textContent = n;
+    if (n !== prevN && els.cartBtn) {
+      els.cartBtn.classList.remove("is-bump");
+      void els.cartBtn.offsetWidth;
+      els.cartBtn.classList.add("is-bump");
+    }
+    render._n = n;
     els.count.hidden = n === 0;
     els.count.style.display = n === 0 ? "none" : "grid";
     els.total.textContent = money(sum);
@@ -348,6 +355,25 @@
     window.setTimeout(function () { items.forEach(function (el) { el.classList.add("is-in"); }); }, 2500);
   }
 
+  function initCascade() {
+    var cards = $$(".dish, .fcard, .ocard");
+    if (!cards.length || !("IntersectionObserver" in window)) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.documentElement.classList.add("js-cascade");
+    cards.forEach(function (c) {
+      var i = 0, sib = c;
+      while ((sib = sib.previousElementSibling)) i++;
+      c.style.setProperty("--d", (Math.min(i, 6) * 55) + "ms");
+    });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+      });
+    }, { rootMargin: "0px 0px -4% 0px", threshold: .04 });
+    cards.forEach(function (c) { io.observe(c); });
+    window.setTimeout(function () { cards.forEach(function (c) { c.classList.add("is-in"); }); }, 3000);
+  }
+
   function initHeader() {
     var header = $(".site-header");
     if (!header) return;
@@ -358,6 +384,7 @@
 
   /* ------------------------------------------------------------ boot */
   function init() {
+    initCascade();
     els.count = $("#cartCount");
     els.cart = $("#cart");
     els.cartBtn = $("#cartBtn");

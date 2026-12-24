@@ -1046,3 +1046,52 @@ input { font: inherit; }
 .fcard-grid { grid-template-columns: 1fr; }
 @media (min-width: 560px) { .fcard-grid { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 900px) { .fcard-grid { grid-template-columns: repeat(4, 1fr); } }
+
+/* ============================================================
+   polish pass — Arabic display type, numerals, micro-motion
+   ============================================================ */
+
+/* Arabic display headings: air, not tracking */
+.sec-head h2 { letter-spacing: 0; line-height: 1.06; font-size: clamp(30px, 7.4vw, 40px); text-wrap: balance; }
+.hero h1 { padding-bottom: .05em; }
+.dish h3, .fcard h3, .ocard h3, .qr-copy h3 { letter-spacing: 0; }
+.dish-body p, .sec-sub, .ocard p { text-wrap: pretty; }
+.dish-body p { line-height: 1.72; }
+
+/* numerals: line up the money columns */
+.price b, .price s, .score-num, .cart-line b, .cart-total b,
+.orderbar b, .off-badge, .ocard .price b { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+.price b { line-height: 1; }
+.tag { letter-spacing: 0; }
+
+/* anchor jumps land clear of the sticky header + tab bar */
+section[id], div[id].section, [id="top"] { scroll-margin-top: calc(var(--header-h) + 64px); }
+
+/* micro-interactions */
+.tab { transition: background .22s ease, color .22s ease, border-color .22s ease, transform .16s ease, box-shadow .22s ease; }
+.tab:active { transform: scale(.955); }
+.add, .btn, .icon-btn, .cart-btn, .fab { transition: transform .16s ease, box-shadow .2s ease, background .2s ease, color .2s ease, border-color .2s ease; }
+.add:active, .btn:active, .icon-btn:active, .cart-btn:active, .fab:active { transform: scale(.955); }
+.art-btn:active .dish-photo { transform: scale(1.015); }
+.cart-btn.is-bump { animation: bump .42s cubic-bezier(.2,.7,.3,1); }
+@keyframes bump { 0%,100% { transform: scale(1); } 35% { transform: scale(1.12); } 70% { transform: scale(.97); } }
+
+::selection { background: rgba(176, 138, 62, .26); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* cascade reveal for dish / offer cards (JS adds .is-in) */
+.js-cascade .dish:not(.is-in),
+.js-cascade .fcard:not(.is-in),
+.js-cascade .ocard:not(.is-in) {
+  opacity: 0; transform: translateY(16px);
+}
+.js-cascade .dish, .js-cascade .fcard, .js-cascade .ocard {
+  transition: opacity .5s ease var(--d, 0s), transform .58s cubic-bezier(.2, .7, .3, 1) var(--d, 0s),
+              box-shadow .3s ease;
+}
+@media (hover: hover) {
+  .js-cascade .dish.is-in:hover { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js-cascade .dish, .js-cascade .fcard, .js-cascade .ocard { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
