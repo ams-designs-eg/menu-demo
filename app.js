@@ -193,6 +193,7 @@
           stage: els.dvStage,
           labelsHost: els.dvLabels,
           scene: d.art,
+          photo: d.photo,
           labels: d.ing
         });
         if (!viewer) els.dvLoading.hidden = false;

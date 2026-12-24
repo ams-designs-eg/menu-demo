@@ -39,6 +39,51 @@ void main() {
   gl_FragColor = vec4(col, uAlpha);
 }`;
 
+const TVS = `
+attribute vec3 aPos;
+attribute vec3 aNrm;
+attribute vec2 aUV;
+attribute float aR;
+uniform mat4 uMVP;
+uniform mat4 uModel;
+uniform mat3 uNM;
+varying vec3 vN;
+varying vec3 vW;
+varying vec2 vUV;
+varying float vR;
+void main() {
+  vN = normalize(uNM * aNrm);
+  vec4 w = uModel * vec4(aPos, 1.0);
+  vW = w.xyz;
+  vUV = aUV;
+  vR = aR;
+  gl_Position = uMVP * vec4(aPos, 1.0);
+}`;
+
+const TFS = `
+precision mediump float;
+varying vec3 vN;
+varying vec3 vW;
+varying vec2 vUV;
+varying float vR;
+uniform sampler2D uTex;
+uniform vec3 uCam;
+void main() {
+  vec3 N = normalize(vN);
+  vec3 V = normalize(uCam - vW);
+  vec3 L1 = normalize(vec3(0.34, 0.92, 0.48));
+  vec3 L2 = normalize(vec3(-0.66, 0.30, 0.42));
+  float kd = max(dot(N, L1), 0.0);
+  float fd = max(dot(N, L2), 0.0);
+  vec3 H = normalize(L1 + V);
+  float spec = pow(max(dot(N, H), 0.0), 42.0) * 0.20;
+  vec3 base = texture2D(uTex, vUV).rgb;
+  float ao = 0.74 + 0.26 * clamp(N.y, 0.0, 1.0);
+  float edge = smoothstep(1.0, 0.82, vR);
+  vec3 col = base * (0.40 + 0.74 * kd + 0.20 * fd) * ao + vec3(spec);
+  gl_FragColor = vec4(col, edge);
+}`;
+
 /* ---------------------------------------------------------------- mat4 */
 const M = {
   ident: () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
@@ -228,6 +273,66 @@ function torus(gl, R = 0.35, r = 0.12, seg = 32, tube = 14) {
 }
 
 /* ---------------------------------------------------------------- scenes */
+/* shallow food mound, UV-mapped onto the dish photo so real food shows in 3D */
+function domeMesh(gl, seg, rings, crop) {
+  seg = seg || 72; rings = rings || 30;
+  const K = crop || 0.44;
+  const pos = [], nrm = [], uv = [], rr = [], idx = [];
+  const aspect = 615 / 820;
+  const H = 0.34;
+  for (let y = 0; y <= rings; y++) {
+    const r = y / rings;
+    const hy = H * Math.pow(Math.cos(r * Math.PI * 0.5), 1.15);
+    const slope = H * 1.15 * Math.pow(Math.max(0, Math.cos(r * Math.PI * 0.5)), 0.15) * (Math.PI * 0.5);
+    for (let x = 0; x <= seg; x++) {
+      const th = (x / seg) * Math.PI * 2;
+      const cx = Math.cos(th) * r, cz = Math.sin(th) * r;
+      pos.push(cx, hy, cz);
+      const d = Math.max(0.0001, r);
+      const nx = cx * slope / d, nz = cz * slope / d;
+      const l = Math.hypot(nx, 1, nz) || 1;
+      nrm.push(nx / l, 1 / l, nz / l);
+      uv.push(0.5 + cx * K * aspect, 0.5 + cz * K);
+      rr.push(r);
+      if (y < rings && x < seg) {
+        const a = y * (seg + 1) + x, b = a + seg + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  }
+  const p = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+  const n = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, n); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(nrm), gl.STATIC_DRAW);
+  const t = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, t); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+  const rb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, rb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rr), gl.STATIC_DRAW);
+  const i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  return { p: p, n: n, uv: t, r: rb, i: i, count: idx.length };
+}
+
+/* tall glass, dish photo wrapped mirrored around it (drinks) */
+function cupMesh(gl, seg, rings) {
+  seg = seg || 72; rings = rings || 24;
+  const pos = [], nrm = [], uv = [], idx = [];
+  for (let y = 0; y <= rings; y++) {
+    const t = y / rings;
+    for (let x = 0; x <= seg; x++) {
+      const th = (x / seg) * Math.PI * 2;
+      const sx = Math.sin(th), cz = Math.cos(th);
+      pos.push(sx * (0.9 + 0.1 * t), t, cz * (0.9 + 0.1 * t));
+      nrm.push(sx, 0.06, cz);
+      uv.push(0.5 + 0.40 * sx, 1 - t);
+      if (y < rings && x < seg) {
+        const a = y * (seg + 1) + x, b = a + seg + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  }
+  const p = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+  const n = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, n); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(nrm), gl.STATIC_DRAW);
+  const t2 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, t2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+  const i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  return { p: p, n: n, uv: t2, i: i, count: idx.length };
+}
+
 const C = {
   meat: [0.66, 0.31, 0.19],
   meatDark: [0.52, 0.22, 0.12],
@@ -429,9 +534,36 @@ export function mount(opts) {
     uAlpha: gl.getUniformLocation(prog, "uAlpha")
   };
 
-  const meshes = { sphere: sphere(gl), box: box(gl), cyl: cylinder(gl), torus: torus(gl), rim: torus(gl, 1.05, 0.01, 72, 8), plate: lathe(gl, PLATE), bowl: lathe(gl, BOWL), glass: lathe(gl, GLASS) };
+  const tprog = (() => {
+    const p = gl.createProgram();
+    [[gl.VERTEX_SHADER, TVS], [gl.FRAGMENT_SHADER, TFS]].forEach(([t, src]) => {
+      const sh = gl.createShader(t);
+      gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(p, sh);
+    });
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  })();
+  const tloc = {
+    aPos: gl.getAttribLocation(tprog, "aPos"),
+    aNrm: gl.getAttribLocation(tprog, "aNrm"),
+    aUV: gl.getAttribLocation(tprog, "aUV"),
+    aR: gl.getAttribLocation(tprog, "aR"),
+    uMVP: gl.getUniformLocation(tprog, "uMVP"),
+    uModel: gl.getUniformLocation(tprog, "uModel"),
+    uNM: gl.getUniformLocation(tprog, "uNM"),
+    uCam: gl.getUniformLocation(tprog, "uCam"),
+    uTex: gl.getUniformLocation(tprog, "uTex")
+  };
+
+  const zeroR = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, zeroR); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(4096), gl.STATIC_DRAW);
+
+  const meshes = { sphere: sphere(gl), box: box(gl), cyl: cylinder(gl), torus: torus(gl), rim: torus(gl, 1.05, 0.01, 72, 8), plate: lathe(gl, PLATE), bowl: lathe(gl, BOWL), glass: lathe(gl, GLASS), dome: domeMesh(gl), domeTight: domeMesh(gl, 72, 30, 0.31), cup: cupMesh(gl) };
 
   const items = (SCENES[scene] || SCENES.mixed)().map(it => ({
+    m: it.m,
     mesh: meshes[it.m] || meshes.sphere,
     color: it.c || C.cream,
     p: it.p || [0, 0, 0],
@@ -441,10 +573,59 @@ export function mount(opts) {
     shine: it.m === "glass" ? 90 : 34
   }));
 
+  // a real glass: translucent shell drawn last, drink inside it
+  const glassItems = items.filter(it => it.m === "glass");
+  if (glassItems.length) {
+    const rest = items.filter(it => it.m !== "glass");
+    glassItems.forEach(g => {
+      const sc = g.s;
+      rest.unshift({
+        m: "cyl", mesh: meshes.cyl, color: [g.color[0] * 0.82, g.color[1] * 0.8, g.color[2] * 0.78],
+        p: [g.p[0], g.p[1] + 0.36 * sc[1], g.p[2]], r: [0, 0, 0],
+        s: [0.68 * sc[0], 0.62 * sc[1], 0.68 * sc[2]], spec: 0.45, shine: 55
+      });
+      g.alpha = 0.62; g.spec = 0.95; g.shine = 96;
+    });
+    items.length = 0;
+    rest.concat(glassItems).forEach(i => items.push(i));
+  }
+
   const hasPlate = !["lemonmint", "hibiscus", "mango", "tea", "tamarhindi", "coffee"].includes(scene);
   if (hasPlate) {
     items.push({ mesh: meshes.sphere, color: [0.09, 0.08, 0.06], p: [0, -0.03, 0], r: [0, 0, 0], s: [3.4, 0.02, 3.4], spec: 0, shine: 1, alpha: 0.15 });
     items.unshift({ mesh: meshes.plate, color: C.ceramic, p: [0, 0, 0], r: [0, 0, 0], s: [1.5, 1.5, 1.5], spec: 0.55, shine: 70 });
+  } else {
+    items.push({ mesh: meshes.sphere, color: [0.09, 0.08, 0.06], p: [0, -0.03, 0], r: [0, 0, 0], s: [3.4, 0.02, 3.4], spec: 0, shine: 1, alpha: 0.15 });
+
+  }
+
+  // the dish photo, mapped onto the food mound
+  const tex = gl.createTexture();
+  let texReady = false;
+  if (opts.photo && hasPlate) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      texReady = true;
+    };
+    img.onerror = () => { texReady = false; };
+    img.src = opts.photo;
+  }
+
+  // when a real photo is mapped onto the dish, the photo carries the food:
+  // keep the plate and its contact shadow, drop the stylised primitives
+  const photoMode = !!(opts.photo && hasPlate);
+  if (photoMode) {
+    const keep = items.filter(it => it.mesh === meshes.plate || it.mesh === meshes.cyl || (it.alpha !== undefined && it.alpha < 0.3));
+    items.length = 0;
+    keep.forEach(it => items.push(it));
   }
 
   gl.enable(gl.DEPTH_TEST);
@@ -534,6 +715,70 @@ export function mount(opts) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, it.mesh.i);
       gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
     });
+
+    // photo-real food mound on top of the plate
+    if (false) {
+      gl.useProgram(tprog);
+      const dm = M.trs([0, 0.02, 0], [0, 0, 0], [0.92, 1.72, 0.92]);
+      const full = M.mul(model, dm);
+      gl.uniformMatrix4fv(tloc.uMVP, false, M.mul(vp, full));
+      gl.uniformMatrix4fv(tloc.uModel, false, full);
+      gl.uniformMatrix3fv(tloc.uNM, false, M.normalMat(full));
+      gl.uniform3fv(tloc.uCam, new Float32Array(eye));
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(tloc.uTex, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, meshes.cup.p);
+      gl.enableVertexAttribArray(tloc.aPos);
+      gl.vertexAttribPointer(tloc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, meshes.cup.n);
+      gl.enableVertexAttribArray(tloc.aNrm);
+      gl.vertexAttribPointer(tloc.aNrm, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, meshes.cup.uv);
+      gl.enableVertexAttribArray(tloc.aUV);
+      gl.vertexAttribPointer(tloc.aUV, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, zeroR);
+      gl.enableVertexAttribArray(tloc.aR);
+      gl.vertexAttribPointer(tloc.aR, 1, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshes.cup.i);
+      gl.drawElements(gl.TRIANGLES, meshes.cup.count, gl.UNSIGNED_SHORT, 0);
+      gl.disableVertexAttribArray(tloc.aUV);
+      gl.disableVertexAttribArray(tloc.aR);
+      gl.useProgram(prog);
+    }
+
+    if (texReady && hasPlate) {
+      gl.useProgram(tprog);
+      const dm = M.trs([0, 0.095, 0], [0, 0, 0], [1.24, 1.26, 1.24]);
+      const full = M.mul(model, dm);
+      gl.uniformMatrix4fv(tloc.uMVP, false, M.mul(vp, full));
+      gl.uniformMatrix4fv(tloc.uModel, false, full);
+      gl.uniformMatrix3fv(tloc.uNM, false, M.normalMat(full));
+      gl.uniform3fv(tloc.uCam, new Float32Array(eye));
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(tloc.uTex, 0);
+      const dm2 = hasPlate ? meshes.dome : meshes.domeTight;
+      gl.bindBuffer(gl.ARRAY_BUFFER, dm2.p);
+      gl.enableVertexAttribArray(tloc.aPos);
+      gl.vertexAttribPointer(tloc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dm2.n);
+      gl.enableVertexAttribArray(tloc.aNrm);
+      gl.vertexAttribPointer(tloc.aNrm, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dm2.uv);
+      gl.enableVertexAttribArray(tloc.aUV);
+      gl.vertexAttribPointer(tloc.aUV, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dm2.r);
+      gl.enableVertexAttribArray(tloc.aR);
+      gl.vertexAttribPointer(tloc.aR, 1, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, dm2.i);
+      gl.depthMask(false);
+      gl.drawElements(gl.TRIANGLES, dm2.count, gl.UNSIGNED_SHORT, 0);
+      gl.depthMask(true);
+      gl.disableVertexAttribArray(tloc.aUV);
+      gl.disableVertexAttribArray(tloc.aR);
+      gl.useProgram(prog);
+    }
 
     // labels
     const w = stage.clientWidth, h = stage.clientHeight;
