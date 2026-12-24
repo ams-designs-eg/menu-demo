@@ -1019,3 +1019,14 @@ input { font: inherit; }
   .dish { transition: transform .3s cubic-bezier(.2, .7, .3, 1), box-shadow .3s; }
   .dish:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 28px 44px -32px rgba(23, 20, 15, .6); }
 }
+
+/* --- tighter media ratios: keep the page fast and dense --- */
+.dish-art-wrap { aspect-ratio: 16 / 9; }
+.fcard-art { aspect-ratio: 16 / 11; }
+.ocard-art { aspect-ratio: 16 / 10; }
+.dish h3 { font-size: 16.5px; }
+.dish-body { padding: 11px 13px 13px; }
+.section { padding-top: 40px; }
+@media (min-width: 900px) {
+  .dish-art-wrap { aspect-ratio: 4 / 3; }
+}
