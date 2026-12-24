@@ -1038,3 +1038,11 @@ input { font: inherit; }
 .dish-art-wrap, .fcard-art, .ocard-art { background: linear-gradient(160deg, #2B241B, #191510); }
 .ocard h3 { letter-spacing: -.005em; }
 .tab.is-active { background: linear-gradient(180deg, #241F17, #17140F); }
+
+/* --- featured cards: same photo-forward treatment as the rest --- */
+.fcard { display: block; grid-template-columns: none; }
+.fcard-art { width: 100%; }
+.fcard-body { padding: 12px 14px 14px; }
+.fcard-grid { grid-template-columns: 1fr; }
+@media (min-width: 560px) { .fcard-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 900px) { .fcard-grid { grid-template-columns: repeat(4, 1fr); } }
