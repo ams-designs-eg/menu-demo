@@ -69,7 +69,7 @@
       var li = document.createElement("li");
       li.className = "cart-item";
       li.innerHTML =
-        '<span class="thumb"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="' + it.art + '"></use></svg></span>' +
+        '<span class="thumb"><img alt="" loading="lazy" decoding="async" src="' + (it.photo || "assets/food/kofta.jpg") + '"></span>' +
         '<div class="cart-item-main"><h4></h4><span class="unit"></span></div>' +
         '<div class="qty">' +
           '<button type="button" data-dec aria-label="قلّل">−</button>' +
@@ -112,9 +112,9 @@
       existing.qty += 1;
     } else {
       var card = btn && btn.closest ? btn.closest("[data-id]") : null;
-      var use = card ? $(".dish-art use", card) : null;
-      var art = use ? use.getAttribute("href") : "#art-kofta";
-      state.items.push({ id: id, name: data.name, price: Number(data.price), qty: 1, art: art });
+      var art = card ? card.getAttribute("data-art") : "kofta";
+      var photo = card ? card.getAttribute("data-photo") : "assets/food/kofta.jpg";
+      state.items.push({ id: id, name: data.name, price: Number(data.price), qty: 1, art: art, photo: photo });
     }
     save(); render();
 
@@ -159,6 +159,7 @@
       name: card.getAttribute("data-name"),
       price: card.getAttribute("data-price"),
       art: card.getAttribute("data-art"),
+      photo: card.getAttribute("data-photo"),
       desc: card.getAttribute("data-desc"),
       ing: (card.getAttribute("data-ing") || "").split("·").map(function (s) { return s.trim(); }).filter(Boolean)
     };
@@ -170,6 +171,8 @@
     currentDish = d;
 
     els.dvName.textContent = d.name;
+    els.dvPhoto.setAttribute("src", d.photo || "assets/food/mixed.jpg");
+    els.dvPhoto.setAttribute("alt", d.name);
     els.dvDesc.textContent = d.desc;
     els.dvPrice.textContent = money(Number(d.price));
     els.dvWa.setAttribute("href", waHref("السلام عليكم، عايز أطلب: " + d.name + " (" + d.price + " ج.م) — من منيو سُفرة."));
@@ -370,6 +373,7 @@
     els.obTotal = $("#obTotal");
 
     els.dvView = $("#dishView");
+    els.dvPhoto = $("#dvPhoto");
     els.dvName = $("#dvName");
     els.dvDesc = $("#dvDesc");
     els.dvPrice = $("#dvPrice");
@@ -406,7 +410,13 @@
     els.note.addEventListener("input", function () { state.note = els.note.value; save(); });
     $("#cartClear").addEventListener("click", function () { state.items = []; save(); render(); });
     els.send.addEventListener("click", function (e) {
-      if (els.send.getAttribute("aria-disabled") === "true") e.preventDefault();
+      if (els.send.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
+      // order goes out on WhatsApp: empty this visitor's cart once it is sent
+      window.setTimeout(function () {
+        state.items = [];
+        save();
+        render();
+      }, 900);
     });
 
     els.dvAdd.addEventListener("click", function () {

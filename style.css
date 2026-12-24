@@ -885,3 +885,137 @@ input { font: inherit; }
   .chip-b { bottom: 10px; }
   .hero { padding-bottom: 26px; }
 }
+
+/* ============================================================
+   REAL PHOTOGRAPHY LAYER — cards, hero, sheet (v2)
+   ============================================================ */
+.dish-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* --- hero: the dish now sits on a real plate photo --- */
+.hero-photo {
+  position: absolute; inset: 12%; width: 76%; height: 76%;
+  object-fit: cover; border-radius: 50%;
+  filter: saturate(1.04) contrast(1.03);
+  box-shadow: 0 18px 30px -18px rgba(23, 20, 15, .55);
+}
+.plate { overflow: hidden; }
+.plate::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: 2; pointer-events: none;
+  background: radial-gradient(circle at 34% 22%, rgba(255, 255, 255, .35), transparent 42%),
+              radial-gradient(circle at 50% 108%, rgba(23, 20, 15, .35), transparent 46%);
+  box-shadow: 0 0 0 1px rgba(176, 138, 62, .35) inset;
+}
+
+/* --- menu dish cards: photo on top, editorial body --- */
+.dish {
+  display: block; padding: 0; overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #FFFEFB, #FBF8F0);
+  border: 1px solid rgba(23, 20, 15, .09);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 34px -30px rgba(23, 20, 15, .55);
+}
+.dish-art-wrap {
+  position: relative; width: 100%; height: auto; aspect-ratio: 16 / 11;
+  border-radius: 0; border: 0; background: #221D16; overflow: hidden;
+  box-shadow: none;
+}
+.dish-art-wrap::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 46%; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(15, 12, 8, .55), transparent);
+}
+.dish-body { padding: 12px 14px 14px; }
+.dish h3 { font-size: 17px; letter-spacing: -.01em; }
+.dish-body p { margin-top: 4px; }
+
+.art-btn {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; padding: 0; border: 0; background: transparent; overflow: hidden;
+}
+.art-btn .dish-photo {
+  transition: transform .7s cubic-bezier(.2, .7, .3, 1), filter .4s ease;
+  will-change: transform;
+}
+.art-btn:hover .dish-photo, .art-btn:focus-visible .dish-photo { transform: scale(1.06); }
+.art-scrim {
+  position: absolute; inset: auto 0 0 0; height: 42%; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(12, 10, 7, .62), transparent);
+}
+.art-3d {
+  position: absolute; bottom: 8px; inset-inline-end: 8px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .06em;
+  color: #F6E6C0; background: rgba(18, 15, 10, .62);
+  border: 1px solid rgba(217, 190, 134, .55);
+  padding: 3px 9px; border-radius: 999px;
+  backdrop-filter: blur(6px) saturate(1.2);
+  box-shadow: 0 6px 14px -10px #000;
+}
+.art-3d svg { width: 10px; height: 10px; }
+
+/* --- featured cards --- */
+.fcard { overflow: hidden; border-radius: 20px; }
+.fcard-art {
+  position: relative; display: block; min-height: 0; aspect-ratio: 4 / 3;
+  background: #221D16; border: 0;
+}
+.fcard-art::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 50%; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(12, 10, 7, .62), transparent);
+}
+.fcard-art .dish-photo { transition: transform .8s cubic-bezier(.2, .7, .3, 1); }
+.fcard:hover .dish-photo { transform: scale(1.05); }
+.fcard-badge {
+  position: absolute; top: 10px; inset-inline-start: 10px; z-index: 3;
+  color: #2B2110; background: linear-gradient(180deg, #F7E7BE, #E0C286);
+  border: 1px solid rgba(176, 138, 62, .5);
+  padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 800;
+  box-shadow: 0 8px 16px -12px #000;
+}
+
+/* --- offer cards --- */
+.ocard-art { position: relative; height: auto; aspect-ratio: 4 / 3; background: #1D1913; overflow: hidden; }
+.ocard-art::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 55%; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(12, 10, 7, .72), transparent);
+}
+.ocard-art .dish-photo { transition: transform .8s cubic-bezier(.2, .7, .3, 1); }
+.ocard:hover .dish-photo { transform: scale(1.05); }
+.ocard-badge {
+  position: absolute; top: 10px; inset-inline-start: 10px; z-index: 3;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
+  color: #FFF6E2; background: linear-gradient(180deg, #B4432A, #8E2F1C);
+  border: 1px solid rgba(255, 220, 180, .35);
+  padding: 4px 10px; border-radius: 999px;
+  box-shadow: 0 10px 20px -14px #000;
+}
+
+/* --- dish sheet (3D panel) --- */
+.dv-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dv-photo {
+  width: 54px; height: 54px; border-radius: 14px; object-fit: cover; flex: 0 0 auto;
+  border: 1px solid rgba(176, 138, 62, .4);
+  box-shadow: 0 10px 20px -16px rgba(23, 20, 15, .7);
+}
+
+/* --- cart thumb --- */
+.cart-item .thumb { overflow: hidden; padding: 0; }
+.cart-item .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* --- polish pass --- */
+.sec-latin { letter-spacing: .38em; font-size: 9.5px; }
+.sec-head h2 { letter-spacing: -.015em; }
+.section { padding-top: 44px; }
+.dish-grid { gap: 14px; }
+@media (min-width: 520px) {
+  .dish-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 900px) {
+  .dish-grid { grid-template-columns: repeat(3, 1fr); }
+  .dish { grid-template-columns: none; }
+  .dish-art-wrap { width: 100%; height: auto; }
+  .dish h3 { font-size: 17.5px; }
+}
+@media (hover: hover) {
+  .dish { transition: transform .3s cubic-bezier(.2, .7, .3, 1), box-shadow .3s; }
+  .dish:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 28px 44px -32px rgba(23, 20, 15, .6); }
+}
