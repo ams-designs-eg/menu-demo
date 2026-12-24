@@ -878,3 +878,10 @@ input { font: inherit; }
   .dv-stage { aspect-ratio: 4 / 3; width: 100%; max-height: 52vh; }
   .dv-panel { max-width: 620px; }
 }
+
+@media (max-width: 899px) {
+  .hero-visual { min-height: 316px; padding-bottom: 10px; }
+  .plate-3d { width: 196px; height: 196px; }
+  .chip-b { bottom: 10px; }
+  .hero { padding-bottom: 26px; }
+}
